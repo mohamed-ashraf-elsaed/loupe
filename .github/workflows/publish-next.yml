@@ -11,6 +11,8 @@ name: Publish (canary)
 on:
   push:
     branches: [main]
+  # Lets a maintainer republish the canary by hand, for example after rotating NPM_TOKEN.
+  workflow_dispatch:
 
 # Never run two canary publishes at once; don't cancel one mid-publish.
 concurrency:
