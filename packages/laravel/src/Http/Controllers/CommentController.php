@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Loupekit\Loupe\Http\Controllers\Concerns\ConditionalReads;
 use Loupekit\Loupe\Loupe;
 use Loupekit\Loupe\Support\ActivityLog;
 use Loupekit\Loupe\Support\Columns;
@@ -20,6 +21,8 @@ use Loupekit\Loupe\Support\Url;
  */
 class CommentController extends Controller
 {
+    use ConditionalReads;
+
     /** GET /{path}/v1/comments?projectKey=&url= — list, newest first. */
     public function index(Request $request): JsonResponse
     {
@@ -70,9 +73,15 @@ class CommentController extends Controller
             });
         }
 
-        $comments = $query->get()->map(fn ($c) => $c->toLoupeArray())->all();
+        // Polled every few seconds by every visible widget: answer 304 while nothing in this exact list changed.
+        $model = $query->getModel();
+        $marker = (clone $query)->reorder()->toBase()->selectRaw(sprintf(
+            'count(*) as rows_count, max(%s) as last_updated, max(%s) as last_created',
+            $query->getGrammar()->wrap($model->getUpdatedAtColumn()),
+            $query->getGrammar()->wrap($model->getCreatedAtColumn()),
+        ))->first();
 
-        return response()->json($comments);
+        return $this->conditionalJson($request, (array) $marker, fn () => $query->get()->map(fn ($c) => $c->toLoupeArray())->all());
     }
 
     /** POST /{path}/v1/comments — upsert by id. */

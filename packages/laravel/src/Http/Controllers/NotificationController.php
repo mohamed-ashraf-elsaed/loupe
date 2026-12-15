@@ -5,6 +5,7 @@ namespace Loupekit\Loupe\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Loupekit\Loupe\Http\Controllers\Concerns\ConditionalReads;
 use Loupekit\Loupe\Loupe;
 use Loupekit\Loupe\Models\Notification;
 
@@ -14,16 +15,22 @@ use Loupekit\Loupe\Models\Notification;
  */
 class NotificationController extends Controller
 {
-    /** GET /{path}/v1/notifications — newest 50. */
-    public function index(Loupe $loupe): JsonResponse
-    {
-        $list = Notification::query()
-            ->where('project_key', (string) config('loupe.project_key', 'app'))
-            ->where('recipient_id', $this->me($loupe))
-            ->latest('created_at')->latest('id')->limit(50)->get()
-            ->map(fn (Notification $n) => $n->toLoupeArray())->all();
+    use ConditionalReads;
 
-        return response()->json(['notifications' => $list]);
+    /** GET /{path}/v1/notifications — newest 50. */
+    public function index(Request $request, Loupe $loupe): JsonResponse
+    {
+        $mine = Notification::query()
+            ->where('project_key', (string) config('loupe.project_key', 'app'))
+            ->where('recipient_id', $this->me($loupe));
+
+        // Polled with the comments: 304 while no notification arrived or was read. Notifications have no updated_at;
+        // a read sets read_at, so the marker counts the read ones and takes the newest read_at.
+        $marker = (clone $mine)->toBase()->selectRaw('count(*) as rows_count, max(created_at) as last_created, count(read_at) as read_count, max(read_at) as last_read')->first();
+
+        return $this->conditionalJson($request, (array) $marker, fn () => ['notifications' => (clone $mine)
+            ->latest('created_at')->latest('id')->limit(50)->get()
+            ->map(fn (Notification $n) => $n->toLoupeArray())->all()]);
     }
 
     /** POST /{path}/v1/notifications/read — one (`id`) or all. */

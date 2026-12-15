@@ -9,6 +9,16 @@ see [RELEASING.md](RELEASING.md) for the process.
 
 ## [Unreleased]
 
+### Changed
+
+- **laravel**: `GET /v1/comments` and `GET /v1/notifications` answer conditional requests. The response carries an `ETag`
+  built from a cheap marker of the list (row count and newest timestamps of the same filtered query) and
+  `Cache-Control: private, no-cache`, so the browser revalidates every poll by itself and an unchanged list is an empty
+  `304` that never loads the rows. The ETag includes the current minute, so a change the marker cannot see (a raw
+  query-builder write) still reaches the widget within a minute. The SDK needs no change: `fetch()` sends
+  `If-None-Match` and returns the cached body on `304`. On a production install with 21 widget users, `/v1/comments`
+  was 26% of all requests at a p95 of 2.2 s.
+
 ## [0.15.0] — 2026-11-01
 
 ### Changed
