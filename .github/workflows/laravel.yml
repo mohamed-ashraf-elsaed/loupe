@@ -51,7 +51,7 @@ jobs:
           coverage: pcov
 
       - name: Pin to Laravel ${{ matrix.laravel }}
-        # Testbench pins the matching Illuminate components; laravel/mcp ^0.8
+        # Testbench pins the matching Illuminate components; laravel/mcp ^1.2.1
         # supports Laravel 12 and 13, so MCP is exercised on every combination.
         run: composer require "orchestra/testbench:${{ matrix.testbench }}" --dev --no-update --no-interaction
 

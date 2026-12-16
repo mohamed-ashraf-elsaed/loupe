@@ -59,7 +59,7 @@ Terms used on this page:
 | PHP | `^8.2` | `composer.json:28` |
 | `illuminate/*` (support, console, database, http, routing, filesystem) | `^12.0\|^13.0` | `composer.json:29-34` |
 | PHP on Laravel 13 | 8.3 or later. Laravel 13 does not install on PHP 8.2. | `.github/workflows/laravel.yml:32-34` (repository root) |
-| MCP server (optional) | `laravel/mcp` `^0.8`. Not installed with the package: it is only a `suggest` entry, so install it yourself. See [MCP server](#mcp-server). | `composer.json:42-43` |
+| MCP server (optional) | `laravel/mcp` `^1.2.1`. Not installed with the package: it is only a `suggest` entry, so install it yourself. See [MCP server](#mcp-server). | `composer.json:42-43` |
 | Service provider | `Loupekit\Loupe\LoupeServiceProvider`, auto-discovered | `composer.json:55-64` |
 | Facade alias | `Loupe` for `Loupekit\Loupe\Facades\Loupe`, auto-discovered | `composer.json:55-64` |
 
@@ -671,7 +671,7 @@ the comments in your database.
 command. Install it first:
 
 ```bash
-composer require laravel/mcp:^0.8
+composer require laravel/mcp:^1.2.1
 ```
 
 Check that the command exists:

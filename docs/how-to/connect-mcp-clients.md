@@ -121,7 +121,7 @@ The Laravel package registers a local (stdio) MCP server named `loupe` with four
 1. In your Laravel app's root directory, install `laravel/mcp`:
 
    ```bash
-   composer require laravel/mcp:^0.8 --dev
+   composer require laravel/mcp:^1.2.1 --dev
    ```
 
    Drop `--dev` if the machine that runs the agent installs production dependencies only.
@@ -153,7 +153,7 @@ The Laravel package registers a local (stdio) MCP server named `loupe` with four
 
    You should see `loupe` listed as connected.
 
-The Laravel server's tools take their names from their class names. With `laravel/mcp` 0.8 these are `list-comments`, `get-comment`, `propose-change` and `update-status`. They do the same jobs as the Node tools `list_comments`, `get_comment`, `propose_change` and `update_status`. The optional procedures below apply to the Node server only.
+The Laravel server's tools take their names from their class names. With `laravel/mcp` 1.x these are `list-comments`, `get-comment`, `propose-change` and `update-status`. They do the same jobs as the Node tools `list_comments`, `get_comment`, `propose_change` and `update_status`. The optional procedures below apply to the Node server only.
 
 ## Optional: Stream agent activity with hooks
 
@@ -320,7 +320,7 @@ Use these steps if you followed procedure C.
 | `get_dashboard_url` replies `The activity dashboard is not running`. | The bridge did not start, or `LOUPE_BRIDGE_PORT` is `0`. | Free the port or remove `LOUPE_BRIDGE_PORT`, then restart the client. |
 | `create_pr_for_thread` replies `No GitHub token is configured, so I cannot open a pull request.` | Neither `GITHUB_TOKEN`, `GH_TOKEN` nor `gh auth token` gave a usable token. A value that looks like a placeholder is ignored. | Follow [Let Claude open pull requests](#optional-let-claude-open-pull-requests). |
 | `install_agent_hooks` replies `Could not install: settings file is not valid JSON`. | The settings file has a syntax error, so Loupe refuses to overwrite it. | Fix the JSON in `$HOME/.claude/settings.json`, then ask again. |
-| `php artisan mcp:start loupe` fails with `Command "mcp:start" is not defined.` | `laravel/mcp` is not installed. Without it the `mcp:start` command does not exist, and the package does not load its MCP routes. | Run `composer require laravel/mcp:^0.8 --dev` in the app's root directory, then run `php artisan mcp:start loupe` again. |
+| `php artisan mcp:start loupe` fails with `Command "mcp:start" is not defined.` | `laravel/mcp` is not installed. Without it the `mcp:start` command does not exist, and the package does not load its MCP routes. | Run `composer require laravel/mcp:^1.2.1 --dev` in the app's root directory, then run `php artisan mcp:start loupe` again. |
 | The Chat tab is enabled, but messages never reach the agent and the browser console shows a CORS error for `http://127.0.0.1:9800`. | The page is served from a host other than `localhost`, `127.0.0.1` or `[::1]`. The bridge refuses requests from every other origin. | Serve the page from `localhost` or `127.0.0.1`. See [Chat from the page](#optional-chat-from-the-page). |
 | Claude Code does not list `loupe` in `/mcp`. | `.mcp.json` is not in the directory where you started Claude Code, or you declined the trust prompt. | Start Claude Code from the project root and approve the server. |
 

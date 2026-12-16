@@ -9,6 +9,8 @@ see [RELEASING.md](RELEASING.md) for the process.
 
 ## [Unreleased]
 
+## [0.15.2] — 2026-12-16
+
 ### Security
 
 - **laravel**: the optional `laravel/mcp` dependency moves from `^0.8` to `^1.2.1`. Composer refuses every 0.8 release
@@ -1618,7 +1620,8 @@ The first release — the full loop, end to end.
 - Vitest test suite (~91% line coverage), Mermaid architecture docs, a GitHub Wiki, and an
   landing page.
 
-[Unreleased]: https://github.com/mohamed-ashraf-elsaed/loupe/compare/v0.15.1...HEAD
+[Unreleased]: https://github.com/mohamed-ashraf-elsaed/loupe/compare/v0.15.2...HEAD
+[0.15.2]: https://github.com/mohamed-ashraf-elsaed/loupe/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/mohamed-ashraf-elsaed/loupe/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/mohamed-ashraf-elsaed/loupe/compare/v0.14.2...v0.15.0
 [0.14.2]: https://github.com/mohamed-ashraf-elsaed/loupe/compare/v0.14.1...v0.14.2

@@ -219,7 +219,7 @@ does not exist until you add it (`packages/laravel/composer.json:36-37`, `:42-43
 your app:
 
 ```bash
-composer require laravel/mcp:^0.8
+composer require laravel/mcp:^1.2.1
 ```
 
 See [the Laravel guide](../LARAVEL.md) for the rest of the installation.
@@ -240,7 +240,7 @@ See [the Laravel guide](../LARAVEL.md) for the rest of the installation.
 
 The tool names are kebab-case. No tool class sets a name, so `laravel/mcp` derives each name
 from the class name with `Str::kebab` (`vendor/laravel/mcp/src/Server/Primitive.php:31-37`,
-v0.8.2). The Node server uses snake_case names such as `list_comments`. The server
+v1.4.0). The Node server uses snake_case names such as `list_comments`. The server
 instructions in `packages/laravel/src/Mcp/Servers/LoupeServer.php:23` name the snake_case forms,
 which do not match the Laravel tool names.
 

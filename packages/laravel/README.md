@@ -43,7 +43,7 @@ Loupe for Laravel adds a visual feedback widget to your app, stores every commen
 | Laravel | 12, 13 |
 | Database | Any database Eloquent supports |
 | Authentication | A way for users to sign in (a `login` route) |
-| MCP (optional) | `laravel/mcp` ^0.8 |
+| MCP (optional) | `laravel/mcp` ^1.2.1 |
 
 ## Install
 
@@ -168,7 +168,7 @@ The package registers a local MCP server named `loupe` only when `laravel/mcp` i
 1. Install `laravel/mcp`:
 
    ```bash
-   composer require laravel/mcp:^0.8
+   composer require laravel/mcp:^1.2.1
    ```
 
 2. Check that the server starts:
