@@ -104,3 +104,69 @@ describe("HttpAdapter", () => {
     await expect(a.listActivity("pk")).rejects.toThrow(/listActivity failed: 500/);
   });
 });
+
+describe("HttpAdapter incremental comment reads", () => {
+  const c = (id: string, createdAt: string, body = "b") => comment({ id, createdAt, body });
+  const page = (comments: Comment[], total: number, cursor: string | null) => res(200, { comments, total, cursor });
+  const sinceOf = (call: unknown[]) => new URL(String(call[0])).searchParams.get("since");
+
+  it("reads in full first, then only what changed, merged newest first", async () => {
+    const f = vi.fn()
+      .mockResolvedValueOnce(page([c("b", "2026-01-02"), c("a", "2026-01-01")], 2, "k1"))
+      .mockResolvedValueOnce(page([c("c", "2026-01-03"), c("a", "2026-01-01", "edited")], 3, "k2"))
+      .mockResolvedValueOnce(page([], 3, "k2"));
+    vi.stubGlobal("fetch", f);
+    const a = new HttpAdapter("http://api", user);
+
+    expect((await a.listAll("pk")).map((x) => x.id)).toEqual(["b", "a"]);
+    const second = await a.listAll("pk");
+    expect(second.map((x) => x.id)).toEqual(["c", "b", "a"]);
+    expect(second[2]!.body).toBe("edited");
+    expect((await a.listAll("pk")).map((x) => x.id)).toEqual(["c", "b", "a"]);
+    expect(f.mock.calls.map(sinceOf)).toEqual(["0", "k1", "k2"]);
+  });
+
+  it("reads in full again when the merged list does not match the server's total (a deletion)", async () => {
+    const f = vi.fn()
+      .mockResolvedValueOnce(page([c("b", "2026-01-02"), c("a", "2026-01-01")], 2, "k1"))
+      .mockResolvedValueOnce(page([], 1, "k1"))
+      .mockResolvedValueOnce(page([c("a", "2026-01-01")], 1, "k1"));
+    vi.stubGlobal("fetch", f);
+    const a = new HttpAdapter("http://api", user);
+
+    await a.list("pk", "/p");
+    expect((await a.list("pk", "/p")).map((x) => x.id)).toEqual(["a"]);
+    expect(f.mock.calls.map(sinceOf)).toEqual(["0", "k1", "0"]);
+  });
+
+  it("keeps each list's cursor apart and reads in full every ten minutes", async () => {
+    vi.useFakeTimers();
+    try {
+      const f = vi.fn().mockImplementation(async () => page([c("a", "2026-01-01")], 1, "k1"));
+      vi.stubGlobal("fetch", f);
+      const a = new HttpAdapter("http://api", user);
+      await a.list("pk", "/p");
+      await a.listAll("pk");
+      await a.list("pk", "/p");
+      vi.advanceTimersByTime(10 * 60_000);
+      await a.list("pk", "/p");
+      expect(f.mock.calls.map(sinceOf)).toEqual(["0", "0", "k1", "0"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("uses a plain array from a backend without incremental reads, and never sends a cursor to it", async () => {
+    const f = vi.fn().mockResolvedValue(res(200, [c("a", "2026-01-01")]));
+    vi.stubGlobal("fetch", f);
+    const a = new HttpAdapter("http://api", user);
+    expect((await a.list("pk", "/p")).map((x) => x.id)).toEqual(["a"]);
+    await a.list("pk", "/p");
+    expect(f.mock.calls.map(sinceOf)).toEqual(["0", "0"]);
+  });
+
+  it("throws on a failed incremental read, naming the call", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(res(500, {})));
+    await expect(new HttpAdapter("http://api", user).listAll("pk")).rejects.toThrow("listAll failed: 500");
+  });
+});

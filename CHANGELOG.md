@@ -9,6 +9,19 @@ see [RELEASING.md](RELEASING.md) for the process.
 
 ## [Unreleased]
 
+### Changed
+
+- **laravel**: `GET /v1/comments` takes an optional `since` query parameter. With `since=0` or a `cursor` it returned
+  earlier, the answer is `{comments, total, cursor}`: only the comments changed since that cursor (read back one minute,
+  so a late-committed write is not missed), the total of the whole filtered list, and the next cursor. Without `since`
+  the answer is the plain array, as before. The conditional-read `ETag` applies to both.
+- **sdk**: the widget's comment lists (`list`, `listAll`) read incrementally against a backend that supports `since`.
+  The first read, and one every ten minutes, is a full read; the others fetch only what changed and merge it by id,
+  newest first. When the merged list does not match the server's total (a deletion, or a comment that arrived with an
+  older timestamp) the list is read in full again at once. A backend that answers a plain array is used as before. On a
+  production install, the full re-reads that the once-a-minute `ETag` refresh caused were 225 MB of 230 MB of Loupe
+  traffic in three hours.
+
 ## [0.15.2] — 2026-12-16
 
 ### Security
