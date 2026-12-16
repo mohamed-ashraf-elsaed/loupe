@@ -9,6 +9,13 @@ see [RELEASING.md](RELEASING.md) for the process.
 
 ## [Unreleased]
 
+### Security
+
+- **laravel**: the optional `laravel/mcp` dependency moves from `^0.8` to `^1.2.1`. Composer refuses every 0.8 release
+  (advisories PKSA-5q4v-xk3h-245g, PKSA-88pq-9bwm-q4nh and PKSA-dy2g-9q4m-kp74), and 1.2.1 is the first clean
+  version. The four MCP tools need no code change: `php artisan mcp:start loupe` answers both the 1.x `server/discover`
+  handshake and older clients that open with `initialize`. Apps that install `laravel/mcp` should require `^1.2.1`.
+
 ## [0.15.1] — 2026-12-15
 
 ### Changed
