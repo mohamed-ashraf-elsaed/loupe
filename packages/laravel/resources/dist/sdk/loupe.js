@@ -3868,6 +3868,8 @@ a.fwdchip { text-decoration: none; cursor: pointer; }
   };
 
   // src/http-adapter.ts
+  var FULL_READ_MS = 10 * 6e4;
+  var newestFirst = (rows) => rows.sort((a, b) => a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0);
   var HttpAdapter = class {
     constructor(base, user, userHmac, extraHeaders, credentials) {
       this.base = base;
@@ -3875,6 +3877,8 @@ a.fwdchip { text-decoration: none; cursor: pointer; }
       this.userHmac = userHmac;
       this.extraHeaders = extraHeaders;
       this.credentials = credentials;
+      /** Per query: the list this tab holds, the server's cursor for it, and when it was last read in full. */
+      this.lists = /* @__PURE__ */ new Map();
       this.base = base.replace(/\/$/, "");
     }
     headers() {
@@ -3888,16 +3892,47 @@ a.fwdchip { text-decoration: none; cursor: pointer; }
       return this.credentials ? { credentials: this.credentials, ...init2 } : { ...init2 };
     }
     async list(projectKey, url) {
-      const q = new URLSearchParams({ projectKey, url });
-      const res = await fetch(`${this.base}/v1/comments?${q}`, this.opts({ headers: this.headers() }));
-      if (!res.ok) throw new Error(`list failed: ${res.status}`);
-      return await res.json();
+      return this.readComments(new URLSearchParams({ projectKey, url }), "list");
     }
     /** Every comment in the project (no page filter) — the "All" scope. */
     async listAll(projectKey) {
-      const q = new URLSearchParams({ projectKey });
+      return this.readComments(new URLSearchParams({ projectKey }), "listAll");
+    }
+    /**
+     * Read a comment list, incrementally once it is known.
+     *
+     * The widget re-reads its lists every few seconds. The first read (and one every FULL_READ_MS) asks for the
+     * whole list; the others ask only for the comments changed since the server's cursor and merge them by id.
+     * The server also sends the list's total: when the merged list does not match it (a comment was deleted,
+     * or arrived with an older timestamp) the list is read in full again. A backend without incremental reads
+     * answers a plain array, which is used as is.
+     */
+    async readComments(params, op) {
+      const key = params.toString();
+      const known = this.lists.get(key);
+      if (known && Date.now() - known.fullAt < FULL_READ_MS) {
+        const body2 = await this.fetchComments(params, known.cursor, op);
+        if (Array.isArray(body2)) return body2;
+        const byId = new Map(known.rows.map((c) => [c.id, c]));
+        for (const c of body2.comments) byId.set(c.id, c);
+        if (byId.size === body2.total) {
+          const rows2 = newestFirst([...byId.values()]);
+          this.lists.set(key, { rows: rows2, cursor: body2.cursor ?? known.cursor, fullAt: known.fullAt });
+          return [...rows2];
+        }
+      }
+      const body = await this.fetchComments(params, "0", op);
+      if (Array.isArray(body)) return body;
+      const rows = body.comments;
+      if (body.cursor) this.lists.set(key, { rows, cursor: body.cursor, fullAt: Date.now() });
+      else this.lists.delete(key);
+      return [...rows];
+    }
+    async fetchComments(params, since, op) {
+      const q = new URLSearchParams(params);
+      q.set("since", since);
       const res = await fetch(`${this.base}/v1/comments?${q}`, this.opts({ headers: this.headers() }));
-      if (!res.ok) throw new Error(`listAll failed: ${res.status}`);
+      if (!res.ok) throw new Error(`${op} failed: ${res.status}`);
       return await res.json();
     }
     /** Upload an inline data-URL asset to object storage; return its URL (or the data URL on failure). */
@@ -4031,7 +4066,7 @@ a.fwdchip { text-decoration: none; cursor: pointer; }
   };
 
   // src/app.ts
-  var SDK_VERSION = true ? "0.15.2" : "dev";
+  var SDK_VERSION = true ? "0.16.0" : "dev";
   var FAB_SIZE = 46;
   var FAB_DRAG_THRESHOLD = 6;
   var LAUNCHER_SHORTCUT = "Alt+Shift+L";
