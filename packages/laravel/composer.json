@@ -34,13 +34,13 @@
         "illuminate/filesystem": "^12.0|^13.0"
     },
     "require-dev": {
-        "laravel/mcp": "^0.8",
+        "laravel/mcp": "^1.2.1",
         "mockery/mockery": "^1.6",
         "orchestra/testbench": "^10.0|^11.0",
         "phpunit/phpunit": "^11.0|^12.0"
     },
     "suggest": {
-        "laravel/mcp": "Enables `php artisan mcp:start loupe` \u2014 hands the feedback backlog to Claude Code. Use ^0.8 (supports Laravel 12 and 13)."
+        "laravel/mcp": "Enables `php artisan mcp:start loupe` \u2014 hands the feedback backlog to Claude Code. Use ^1.2.1 (supports Laravel 12 and 13; older releases carry security advisories)."
     },
     "autoload": {
         "psr-4": {
