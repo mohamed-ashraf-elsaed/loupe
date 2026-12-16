@@ -23,7 +23,12 @@ class CommentController extends Controller
 {
     use ConditionalReads;
 
-    /** GET /{path}/v1/comments?projectKey=&url= — list, newest first. */
+    /**
+     * GET /{path}/v1/comments?projectKey=&url= — list, newest first.
+     *
+     * With `since` (0 or a returned `cursor`) the answer is `{comments, total, cursor}`: only the rows changed
+     * since the cursor, for the widget to merge into the list it holds. Without it, the plain array as before.
+     */
     public function index(Request $request): JsonResponse
     {
         $query = $this->model()->newQuery()
@@ -81,7 +86,42 @@ class CommentController extends Controller
             $query->getGrammar()->wrap($model->getCreatedAtColumn()),
         ))->first();
 
-        return $this->conditionalJson($request, (array) $marker, fn () => $query->get()->map(fn ($c) => $c->toLoupeArray())->all());
+        $since = $request->query('since');
+        if (! is_string($since) || $since === '') {
+            return $this->conditionalJson($request, (array) $marker, fn () => $query->get()->map(fn ($c) => $c->toLoupeArray())->all());
+        }
+
+        // Incremental read: the rows changed since the widget's last cursor, plus the list's total, so a
+        // widget that merges them can tell a deletion (or a row it missed) and read the full list again.
+        $from = $this->sinceMoment($since);
+        if ($from !== null) {
+            $column = $model->getUpdatedAtColumn();
+            $query->where(fn ($w) => $w->where($column, '>=', $from)->orWhereNull($column));
+        }
+
+        return $this->conditionalJson($request, (array) $marker, fn () => [
+            'comments' => $query->get()->map(fn ($c) => $c->toLoupeArray())->all(),
+            'total' => (int) ($marker->rows_count ?? 0),
+            'cursor' => $marker->last_updated === null ? null : (string) $marker->last_updated,
+        ]);
+    }
+
+    /**
+     * Where an incremental read starts. `0` asks for everything (a full read that still returns the envelope).
+     * A cursor is the `cursor` this endpoint returned, read back one minute early: a write whose transaction
+     * committed after the last read but carries an older timestamp is still sent, at the cost of re-sending
+     * the rows changed in that minute, which the widget merges by id.
+     */
+    private function sinceMoment(string $since): ?Carbon
+    {
+        if ($since === '0') {
+            return null;
+        }
+        if (preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}/', $since) !== 1) {
+            abort(response()->json(['error' => 'since must be 0 or a cursor this endpoint returned'], 422));
+        }
+
+        return Carbon::parse($since)->subMinute();
     }
 
     /** POST /{path}/v1/comments — upsert by id. */

@@ -1,6 +1,16 @@
 import type { ActivityEvent, Attachment, Comment, LoupeUser, MessageAttachment, OrgInfo, Reaction, StorageAdapter, ThreadAuthor, ThreadMessage } from "./types.js";
 import { attachmentKind, fileToDataUrl } from "./capture.js";
 
+/** How often a polled list is read in full even when the incremental reads agree with the server. */
+const FULL_READ_MS = 10 * 60_000;
+
+/** An incremental read: the comments changed since the cursor, the list's total, and the next cursor. */
+type CommentPage = { comments: Comment[]; total: number; cursor: string | null };
+
+/** The server's order: newest first. Stable, so comments created in the same instant keep their order. */
+const newestFirst = (rows: Comment[]): Comment[] =>
+  rows.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+
 /**
  * Talks to the Loupe backend. Selected automatically when `apiBase` is set in
  * init(). Sends the identity headers the backend verifies (HMAC in production).
@@ -29,18 +39,54 @@ export class HttpAdapter implements StorageAdapter {
   }
 
   async list(projectKey: string, url: string): Promise<Comment[]> {
-    const q = new URLSearchParams({ projectKey, url });
-    const res = await fetch(`${this.base}/v1/comments?${q}`, this.opts({ headers: this.headers() }));
-    if (!res.ok) throw new Error(`list failed: ${res.status}`);
-    return (await res.json()) as Comment[];
+    return this.readComments(new URLSearchParams({ projectKey, url }), "list");
   }
 
   /** Every comment in the project (no page filter) — the "All" scope. */
   async listAll(projectKey: string): Promise<Comment[]> {
-    const q = new URLSearchParams({ projectKey });
+    return this.readComments(new URLSearchParams({ projectKey }), "listAll");
+  }
+
+  /** Per query: the list this tab holds, the server's cursor for it, and when it was last read in full. */
+  private lists = new Map<string, { rows: Comment[]; cursor: string; fullAt: number }>();
+
+  /**
+   * Read a comment list, incrementally once it is known.
+   *
+   * The widget re-reads its lists every few seconds. The first read (and one every FULL_READ_MS) asks for the
+   * whole list; the others ask only for the comments changed since the server's cursor and merge them by id.
+   * The server also sends the list's total: when the merged list does not match it (a comment was deleted,
+   * or arrived with an older timestamp) the list is read in full again. A backend without incremental reads
+   * answers a plain array, which is used as is.
+   */
+  private async readComments(params: URLSearchParams, op: string): Promise<Comment[]> {
+    const key = params.toString();
+    const known = this.lists.get(key);
+    if (known && Date.now() - known.fullAt < FULL_READ_MS) {
+      const body = await this.fetchComments(params, known.cursor, op);
+      if (Array.isArray(body)) return body;
+      const byId = new Map(known.rows.map((c) => [c.id, c] as const));
+      for (const c of body.comments) byId.set(c.id, c);
+      if (byId.size === body.total) {
+        const rows = newestFirst([...byId.values()]);
+        this.lists.set(key, { rows, cursor: body.cursor ?? known.cursor, fullAt: known.fullAt });
+        return [...rows];
+      }
+    }
+    const body = await this.fetchComments(params, "0", op);
+    if (Array.isArray(body)) return body;
+    const rows = body.comments;
+    if (body.cursor) this.lists.set(key, { rows, cursor: body.cursor, fullAt: Date.now() });
+    else this.lists.delete(key);
+    return [...rows];
+  }
+
+  private async fetchComments(params: URLSearchParams, since: string, op: string): Promise<Comment[] | CommentPage> {
+    const q = new URLSearchParams(params);
+    q.set("since", since);
     const res = await fetch(`${this.base}/v1/comments?${q}`, this.opts({ headers: this.headers() }));
-    if (!res.ok) throw new Error(`listAll failed: ${res.status}`);
-    return (await res.json()) as Comment[];
+    if (!res.ok) throw new Error(`${op} failed: ${res.status}`);
+    return (await res.json()) as Comment[] | CommentPage;
   }
 
   /** Upload an inline data-URL asset to object storage; return its URL (or the data URL on failure). */
