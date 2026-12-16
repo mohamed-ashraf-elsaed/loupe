@@ -324,7 +324,7 @@ The server is registered only when the `laravel/mcp` package is installed.
 1. Install `laravel/mcp`:
 
    ```bash
-   composer require laravel/mcp:^0.8 --dev
+   composer require laravel/mcp:^1.2.1 --dev
    ```
 
    You should see Composer finish with `INFO  Discovering packages.` and a line `laravel/mcp ..... DONE`.
@@ -371,7 +371,7 @@ The server is registered only when the `laravel/mcp` package is installed.
 | The log shows ``[loupe] loupe_comments is missing <COLUMNS> — run `php artisan migrate` to add it.`` (or `them`), where `<COLUMNS>` lists the missing columns. | A newer package version writes columns that your database does not have yet. Loupe saves the comment without them. | Run `php artisan migrate`. |
 | `php artisan config:cache` fails with `the value at loupe.user_resolver is non-serializable`. | `user_resolver` in `config/loupe.php` is a closure. Cached config cannot hold closures. | Move the logic into an invokable class and set `'user_resolver' => App\Support\LoupeUserResolver::class` (use your own class name). |
 | Saving a comment fails with HTTP 419. | Laravel rejected the CSRF token. The widget sends the token in the `X-CSRF-TOKEN` header, but the session that issued it did not reach the request. | Check that the page renders inside the `web` middleware group, and that the session cookie's domain (`SESSION_DOMAIN`) covers the host of the Loupe API. For subdomains, see [Call the Loupe API on another subdomain](#optional-call-the-loupe-api-on-another-subdomain). |
-| `php artisan mcp:start loupe` fails with `Command "mcp:start" is not defined.` | `laravel/mcp` is not installed. For example, the machine ran `composer install --no-dev`, which skips the `--dev` requirement. | Run `composer require laravel/mcp:^0.8` without `--dev` on the machine where the agent runs. |
+| `php artisan mcp:start loupe` fails with `Command "mcp:start" is not defined.` | `laravel/mcp` is not installed. For example, the machine ran `composer install --no-dev`, which skips the `--dev` requirement. | Run `composer require laravel/mcp:^1.2.1` without `--dev` on the machine where the agent runs. |
 | `loupe:install` warns `Could not auto-register the provider.` | The app has no `bootstrap/providers.php`. | Add `App\Providers\LoupeServiceProvider::class` to your app's providers list by hand. |
 
 ## Next steps

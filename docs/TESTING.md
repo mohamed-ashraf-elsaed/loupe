@@ -323,7 +323,7 @@ Each job:
 3. Runs `composer update --prefer-dist --with-all-dependencies`.
 4. Runs `composer run test:coverage-100`, so every combination must reach 100% line coverage.
 
-`laravel/mcp ^0.8` supports Laravel 12 and 13, so the MCP tools are tested on every
+`laravel/mcp ^1.2.1` supports Laravel 12 and 13, so the MCP tools are tested on every
 combination.
 
 ### The `stranger` job (laravel-package)
