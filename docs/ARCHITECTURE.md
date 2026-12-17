@@ -181,7 +181,7 @@ HMAC. Access is decided by the `loupe.authorize.use` and `loupe.authorize.dashbo
 closures when set, else by closures registered with `Loupe::useWhen()` or `Loupe::adminWhen()`,
 else by the `loupe:use` and `loupe:admin` gates. In the `local` environment, any signed-in user
 is allowed unless `allow_in_local` is `false` (packages/laravel/src/Loupe.php:176-197,
-packages/laravel/config/loupe.php:90-106). The package's own gates deny by default
+packages/laravel/config/loupe.php:99-115). The package's own gates deny by default
 (packages/laravel/src/LoupeServiceProvider.php:66-74). It ships the SDK and
 dashboard as prebuilt bundles, an MCP server on `laravel/mcp`, Laravel events, and the Hub
 sender and receiver. See the [Laravel package reference](LARAVEL.md).
@@ -560,7 +560,7 @@ the [Local server reference](reference/server.md) and the [Laravel package refer
 | Database | packages/server/db.ts | embedded PGlite | Postgres through `DATABASE_URL`. |
 | Laravel model events | `CommentCreated`, `CommentDeleted`, `CommentStatusChanged`, `MessageAdded` (packages/laravel/src/LoupeServiceProvider.php:95-120) | none | Your own listeners. They fire on any write to the model, whoever makes it. |
 | Laravel Hub events | `HubUpdateReceived` (packages/laravel/src/Support/Relay.php:167), `TicketReceived` (packages/laravel/src/Http/Controllers/InboundTicketController.php:105) | none | Your own listeners. They fire only when Hub delivers an update or a ticket. |
-| Laravel resolvers | `user_resolver`, `people_resolver` (packages/laravel/config/loupe.php:132, :144) | the auth user; allowed emails plus participants | Your own identity and mention list. Use a class name, not a closure, so `config:cache` works. |
+| Laravel resolvers | `user_resolver`, `people_resolver` (packages/laravel/config/loupe.php:141, :144) | the auth user; allowed emails plus participants | Your own identity and mention list. Use a class name, not a closure, so `config:cache` works. |
 
 ## Data model
 

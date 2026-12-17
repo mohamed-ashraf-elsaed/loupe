@@ -51,7 +51,7 @@ needs its dependencies `@electric-sql/pglite`, `google-auth-library` and `pg`
 | Ticket | A comment that a Loupe install sends to Hub with `POST /v1/issues`. | `index.ts:196-227` |
 | Owner, member | The two roles a person can hold in an organization. Only an owner can change the organization or its projects; a member can view them. | `store.ts:4`, `index.ts:358-360` |
 | Allowed domain | An optional email domain of an organization. A person whose email domain equals it may submit tickets without an explicit membership. | `store.ts:147-155` |
-| Inbound URL | The endpoint where a project's app receives tickets and updates from other projects. For the Laravel package it is `POST /<LOUPE_PATH>/v1/hub/inbound`. | `store.ts:28-29`, `packages/laravel/routes/loupe.php:22` |
+| Inbound URL | The endpoint where a project's app receives tickets and updates from other projects. For the Laravel package it is `POST /<LOUPE_PATH>/v1/hub/inbound`. | `store.ts:28-29`, `packages/laravel/routes/loupe.php:26` |
 | Destination project | The project, in the same organization, that receives this project's tickets. It must have an inbound URL. | `store.ts:30-31`, `store.ts:202-213` |
 | Update | A status change or a reply that one project sends about a ticket it shares with another project, through `POST /v1/issues/{id}/updates`. This is Hub's two-way sync. | `index.ts:278-314` |
 | `<LOUPE_PATH>` | The Laravel package's route prefix: config key `loupe.path`, env `LOUPE_PATH`, default `loupe`. | `packages/laravel/config/loupe.php:24` |
@@ -552,7 +552,7 @@ Built at `index.ts:220-227`:
 
 The Laravel package's receiver, `POST /<LOUPE_PATH>/v1/hub/inbound`, reads this shape. Here
 `<LOUPE_PATH>` is the Laravel package's `LOUPE_PATH`, default `loupe`
-(`packages/laravel/config/loupe.php:24`, `packages/laravel/routes/loupe.php:22`). See
+(`packages/laravel/config/loupe.php:24`, `packages/laravel/routes/loupe.php:26`). See
 [Laravel package](../LARAVEL.md).
 
 ### Update (outbound from `POST /v1/issues/{id}/updates`)

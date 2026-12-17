@@ -13,9 +13,13 @@ use Loupekit\Loupe\Http\Controllers\ThreadController;
 use Loupekit\Loupe\Http\Middleware\VerifyHubSignature;
 
 // Screenshots are referenced by <img> and identified by an unguessable UUID, so
-// the read route is public (mirrors the reference server; use a private disk +
-// signed URLs for stricter setups).
-Route::get('v1/blobs/{id}', [BlobController::class, 'show'])->name('loupe.blobs.show');
+// the read route is public by default (mirrors the reference server). Set
+// config('loupe.middleware.blobs') to a stack, e.g. ['web', 'auth'], to make it
+// signed in and limited to the people who may use Loupe; pair it with a private disk.
+$blobs = config('loupe.middleware.blobs');
+Route::get('v1/blobs/{id}', [BlobController::class, 'show'])
+    ->middleware(is_array($blobs) && $blobs !== [] ? array_merge($blobs, ['loupe.authorize:use']) : [])
+    ->name('loupe.blobs.show');
 
 // Tickets Loupe Hub delivers from other projects in the organization. Server to
 // server: no session and no CSRF token, authenticated by the Hub signature instead.

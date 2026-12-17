@@ -9,6 +9,15 @@ see [RELEASING.md](RELEASING.md) for the process.
 
 ## [Unreleased]
 
+### Security
+
+- **laravel**: the screenshot read route `GET v1/blobs/{id}` can now be protected. Set
+  `loupe.middleware.blobs` to a middleware stack, for example `['web', 'loupe.auth']`; the route then also gets
+  `loupe.authorize:use`, so a guest is sent to log in (401 for JSON), a signed-in user without the `use` ability gets
+  403, and the file is sent with `Cache-Control: private, no-store, max-age=0` instead of a year of public caching.
+  Pair it with a private `loupe.disk`. The default (`null`) keeps the route public, as before. Every answer from the
+  route now carries `X-Content-Type-Options: nosniff`.
+
 ## [0.16.0] — 2026-12-16
 
 ### Changed

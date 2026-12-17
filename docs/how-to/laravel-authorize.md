@@ -4,7 +4,7 @@ This guide shows you how to decide which signed-in users of your Laravel app can
 
 | Ability | What it unlocks | Gate name | Config key |
 |---|---|---|---|
-| **use** | The widget (`@loupeWidget` renders it) and the widget's JSON API under `/{path}/v1/`: comments, messages, reactions, people, notifications, org, activity and screenshot upload. It does not cover the public screenshot read `GET /{path}/v1/blobs/{id}` or the Hub inbound endpoint `POST /{path}/v1/hub/inbound`, which checks a Hub signature instead. | `loupe:use` | `authorize.use` |
+| **use** | The widget (`@loupeWidget` renders it) and the widget's JSON API under `/{path}/v1/`: comments, messages, reactions, people, notifications, org, activity and screenshot upload. It covers the screenshot read `GET /{path}/v1/blobs/{id}` only when `middleware.blobs` is set; by default that route is public. It does not cover the Hub inbound endpoint `POST /{path}/v1/hub/inbound`, which checks a Hub signature instead. | `loupe:use` | `authorize.use` |
 | **admin** | The triage dashboard page at `/{path}/dashboard`, and deleting comments that other people wrote. The *triage dashboard* is Loupe's board for sorting and updating feedback. Its board loads data from the **use** API, so a dashboard user needs **use** as well. | `loupe:admin` | `authorize.dashboard` |
 
 `{path}` is the route prefix from `config('loupe.path')`, set with `LOUPE_PATH`. It defaults to `loupe`, so the dashboard is at `/loupe/dashboard`.
