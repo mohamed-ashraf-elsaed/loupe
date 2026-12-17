@@ -82,38 +82,39 @@ written as it would appear in `config/loupe.php` or, for a key with an env var, 
 | `domain` | ?string | `null` | `LOUPE_DOMAIN` | Domain the Loupe routes are registered on (`src/LoupeServiceProvider.php:84`). `null` means every domain. | `LOUPE_DOMAIN=admin.example.com` | `:25` |
 | `asset_url` | ?string | `null` | `LOUPE_ASSET_URL` | Base URL of Loupe's published assets. `null` means `app.url`. See [Asset URLs](#asset-urls). | `LOUPE_ASSET_URL=https://shop.example.com` | `:38` |
 | `project_key` | string | `'app'` | `LOUPE_PROJECT_KEY` | Scopes every comment query (`src/Http/Controllers/CommentController.php:27`) and is sent to the widget (`resources/views/widget.blade.php:7`). | `LOUPE_PROJECT_KEY=shop` | `:47` |
-| `middleware.api` | `list<string>` | `['web', 'loupe.auth']` | none | Middleware stack of the JSON API routes. | `['web', 'loupe.auth']` | `:59` |
-| `middleware.dashboard` | `list<string>` | `['web', 'loupe.auth']` | none | Middleware stack of the dashboard route. | `['web', 'loupe.auth']` | `:60` |
-| `guards` | `list<string>` | empty list | `LOUPE_GUARDS` | Auth guards that identify the user, in order; the first one with a signed-in user wins (`src/Loupe.php:43-48`). An empty list means the app's default guard. The env value is a comma-separated list; entries are trimmed and empty entries are dropped. | `LOUPE_GUARDS=web,admin` | `:74-77` |
-| `authorize.use` | ?Closure | `null` | none | Decides who may use the widget and the API. Step 2 of the [authorization order](#authorization-order). | `fn ($user) => str_ends_with($user->email, '@acme.com')` | `:91` |
-| `authorize.dashboard` | ?Closure | `null` | none | Decides who may open the dashboard. Step 2 of the authorization order. | `fn ($user) => $user->email === 'sara@acme.com'` | `:92` |
-| `allow_in_local` | bool | `true` | none | When true, any signed-in user is allowed in the `local` environment. Step 4 of the authorization order (`src/Loupe.php:190-192`). | `false` | `:106` |
-| `comment_model` | class-string | `Loupekit\Loupe\Models\Comment::class` | none | Eloquent model that stores comments. Its model events drive the [Events](#events) (`src/LoupeServiceProvider.php:97`). | `App\Models\FeedbackComment::class` | `:115` |
-| `table` | string | `'loupe_comments'` | none | Table the comment model reads and writes (`src/Models/Comment.php:58-61`). See the known limitation under [Migrations](#migrations). | `'feedback_comments'` | `:116` |
-| `user_resolver` | ?class-string | `null` | none | Class that describes the signed-in user to the widget. See the note below. | `App\Support\LoupeUserResolver::class` | `:132` |
-| `people_resolver` | ?class-string | `null` | none | Class that returns the @mention list. See the note below. | `App\Support\LoupePeople::class` | `:144` |
-| `allowed_emails` | `list<string>` | empty list | `LOUPE_ALLOWED_EMAILS` | Emails whose users appear in the @mention list. The env value is a comma-separated list; entries are trimmed and lowercased. | `LOUPE_ALLOWED_EMAILS=sara@acme.com,omar@acme.com` | `:146-149` |
-| `timezone` | ?string | `null` (falls back to `app.timezone`) | `LOUPE_TIMEZONE` | IANA time zone the widget shows timestamps in (`src/LoupeServiceProvider.php:160`). | `LOUPE_TIMEZONE=Europe/London` | `:161` |
-| `locale` | ?string | `null` (the browser's locale) | `LOUPE_LOCALE` | BCP 47 locale the widget formats dates with (`src/LoupeServiceProvider.php:161`). | `LOUPE_LOCALE=en-GB` | `:162` |
-| `disk` | string | `'public'` | `LOUPE_DISK` | Filesystem disk that stores blobs. | `LOUPE_DISK=local` | `:172` |
-| `blob_path` | string | `'loupe/screenshots'` | none | Directory on `disk` that holds blobs (`src/Http/Controllers/BlobController.php:87`). | `'loupe/blobs'` | `:173` |
-| `hub.url` | ?string | `null` | `LOUPE_HUB_URL` | Base URL of your Loupe Hub. | `LOUPE_HUB_URL=https://hub.example.com` | `:189` |
-| `hub.project_id` | ?string | `null` | `LOUPE_PROJECT_ID` | This app's project ID in Loupe Hub (`prj_…`). | `LOUPE_PROJECT_ID=<PROJECT_ID>` | `:190` |
-| `hub.project_secret` | ?string | `null` | `LOUPE_PROJECT_SECRET` | This app's project secret in Loupe Hub (`psk_…`). It signs requests in both directions. | `LOUPE_PROJECT_SECRET=<PROJECT_SECRET>` | `:191` |
-| `activity.enabled` | bool | `true` | `LOUPE_ACTIVITY` | Turns the activity feed on or off (`src/Http/Controllers/ActivityController.php:25`). | `LOUPE_ACTIVITY=false` | `:204` |
-| `activity.retention_days` | int | `30` | none | Days an activity row is kept. | `14` | `:205` |
+| `middleware.api` | `list<string>` | `['web', 'loupe.auth']` | none | Middleware stack of the JSON API routes. | `['web', 'loupe.auth']` | `:67` |
+| `middleware.dashboard` | `list<string>` | `['web', 'loupe.auth']` | none | Middleware stack of the dashboard route. | `['web', 'loupe.auth']` | `:68` |
+| `middleware.blobs` | ?`list<string>` | `null` | none | Middleware stack of the screenshot read route `GET v1/blobs/{id}`. `null` or an empty list keeps it public. A stack gets `loupe.authorize:use` added, and the file is then sent with `Cache-Control: private, no-store, max-age=0`. Pair it with a private `disk`. Added in 0.17.0. | `['web', 'loupe.auth']` | `:69` |
+| `guards` | `list<string>` | empty list | `LOUPE_GUARDS` | Auth guards that identify the user, in order; the first one with a signed-in user wins (`src/Loupe.php:43-48`). An empty list means the app's default guard. The env value is a comma-separated list; entries are trimmed and empty entries are dropped. | `LOUPE_GUARDS=web,admin` | `:83-86` |
+| `authorize.use` | ?Closure | `null` | none | Decides who may use the widget and the API. Step 2 of the [authorization order](#authorization-order). | `fn ($user) => str_ends_with($user->email, '@acme.com')` | `:100` |
+| `authorize.dashboard` | ?Closure | `null` | none | Decides who may open the dashboard. Step 2 of the authorization order. | `fn ($user) => $user->email === 'sara@acme.com'` | `:101` |
+| `allow_in_local` | bool | `true` | none | When true, any signed-in user is allowed in the `local` environment. Step 4 of the authorization order (`src/Loupe.php:190-192`). | `false` | `:115` |
+| `comment_model` | class-string | `Loupekit\Loupe\Models\Comment::class` | none | Eloquent model that stores comments. Its model events drive the [Events](#events) (`src/LoupeServiceProvider.php:97`). | `App\Models\FeedbackComment::class` | `:124` |
+| `table` | string | `'loupe_comments'` | none | Table the comment model reads and writes (`src/Models/Comment.php:58-61`). See the known limitation under [Migrations](#migrations). | `'feedback_comments'` | `:125` |
+| `user_resolver` | ?class-string | `null` | none | Class that describes the signed-in user to the widget. See the note below. | `App\Support\LoupeUserResolver::class` | `:141` |
+| `people_resolver` | ?class-string | `null` | none | Class that returns the @mention list. See the note below. | `App\Support\LoupePeople::class` | `:153` |
+| `allowed_emails` | `list<string>` | empty list | `LOUPE_ALLOWED_EMAILS` | Emails whose users appear in the @mention list. The env value is a comma-separated list; entries are trimmed and lowercased. | `LOUPE_ALLOWED_EMAILS=sara@acme.com,omar@acme.com` | `:155-158` |
+| `timezone` | ?string | `null` (falls back to `app.timezone`) | `LOUPE_TIMEZONE` | IANA time zone the widget shows timestamps in (`src/LoupeServiceProvider.php:160`). | `LOUPE_TIMEZONE=Europe/London` | `:170` |
+| `locale` | ?string | `null` (the browser's locale) | `LOUPE_LOCALE` | BCP 47 locale the widget formats dates with (`src/LoupeServiceProvider.php:161`). | `LOUPE_LOCALE=en-GB` | `:171` |
+| `disk` | string | `'public'` | `LOUPE_DISK` | Filesystem disk that stores blobs. | `LOUPE_DISK=local` | `:182` |
+| `blob_path` | string | `'loupe/screenshots'` | none | Directory on `disk` that holds blobs (`src/Http/Controllers/BlobController.php:94`). | `'loupe/blobs'` | `:183` |
+| `hub.url` | ?string | `null` | `LOUPE_HUB_URL` | Base URL of your Loupe Hub. | `LOUPE_HUB_URL=https://hub.example.com` | `:199` |
+| `hub.project_id` | ?string | `null` | `LOUPE_PROJECT_ID` | This app's project ID in Loupe Hub (`prj_…`). | `LOUPE_PROJECT_ID=<PROJECT_ID>` | `:200` |
+| `hub.project_secret` | ?string | `null` | `LOUPE_PROJECT_SECRET` | This app's project secret in Loupe Hub (`psk_…`). It signs requests in both directions. | `LOUPE_PROJECT_SECRET=<PROJECT_SECRET>` | `:201` |
+| `activity.enabled` | bool | `true` | `LOUPE_ACTIVITY` | Turns the activity feed on or off (`src/Http/Controllers/ActivityController.php:25`). | `LOUPE_ACTIVITY=false` | `:214` |
+| `activity.retention_days` | int | `30` | none | Days an activity row is kept. | `14` | `:215` |
 
 In the examples, `<PROJECT_ID>` and `<PROJECT_SECRET>` are the values Loupe Hub shows when you
-create the project (`config/loupe.php:181-182`).
+create the project (`config/loupe.php:191-192`).
 
 Notes on specific keys:
 
 | Key | Note | Source |
 |---|---|---|
-| `user_resolver` | Use a class-string, not a closure. A closure makes `php artisan config:cache` fail with "the value at loupe.user_resolver is non-serializable". The resolver receives the user and returns the `{id, name, email}` array the widget shows. | `config/loupe.php:124-131`, `src/Loupe.php:99-120` |
-| `people_resolver` | A class-string is resolved through the container and called with no arguments. It returns a list of `[id, name, email]` people for the @mention list. When set, it replaces the default list. | `config/loupe.php:138-142`, `src/Support/People.php:23-34` |
+| `user_resolver` | Use a class-string, not a closure. A closure makes `php artisan config:cache` fail with "the value at loupe.user_resolver is non-serializable". The resolver receives the user and returns the `{id, name, email}` array the widget shows. | `config/loupe.php:133-140`, `src/Loupe.php:99-120` |
+| `people_resolver` | A class-string is resolved through the container and called with no arguments. It returns a list of `[id, name, email]` people for the @mention list. When set, it replaces the default list. | `config/loupe.php:147-151`, `src/Support/People.php:23-34` |
 | `allowed_emails` | Feeds the @mention list only. It does not grant access to Loupe. Without a `people_resolver`, the list is the users of each guard whose email is in `allowed_emails`, plus the authors of recent comments in this project and of recent replies (up to 500 of each), excluding Hub users. The replies are not filtered by project. | `src/Support/People.php:37-69`, `:72-89` |
-| `disk` | A private disk works. Files are streamed through the blob route. | `config/loupe.php:168-170` |
+| `disk` | A private disk works. Files are streamed through the blob route. | `config/loupe.php:177-179` |
 | `authorize.*` | A closure here wins over every other check, in every environment. See [Authorization order](#authorization-order). | `src/Loupe.php:179-183` |
 | `hub.*` | Loupe Hub forwarding is on only when all three keys are set. | `src/Support/Hub.php:19-24` |
 | `activity.retention_days` | Rows older than this are pruned on about one write in 100, so no scheduler entry is needed. Minimum 1. | `src/Support/ActivityLog.php:46`, `:52-57` |
@@ -126,28 +127,28 @@ uses the default prefix `loupe`.
 
 | Method | URI | Name | Middleware | Source |
 |---|---|---|---|---|
-| GET | `/loupe/v1/blobs/{id}` | `loupe.blobs.show` | none (public) | `routes/loupe.php:18` |
-| POST | `/loupe/v1/hub/inbound` | `loupe.hub.inbound` | `VerifyHubSignature` | `routes/loupe.php:22-24` |
-| GET | `/loupe/v1/comments` | `loupe.comments.index` | API group | `routes/loupe.php:29` |
-| POST | `/loupe/v1/comments` | `loupe.comments.store` | API group | `routes/loupe.php:30` |
-| PATCH | `/loupe/v1/comments/{id}` | `loupe.comments.update` | API group | `routes/loupe.php:31` |
-| DELETE | `/loupe/v1/comments/{id}` | `loupe.comments.destroy` | API group | `routes/loupe.php:32` |
-| POST | `/loupe/v1/blobs` | `loupe.blobs.store` | API group | `routes/loupe.php:33` |
-| GET | `/loupe/v1/org` | `loupe.org` | API group | `routes/loupe.php:34` |
-| GET | `/loupe/v1/activity` | `loupe.activity.index` | API group | `routes/loupe.php:35` |
-| GET | `/loupe/v1/comments/{id}/messages` | `loupe.messages.index` | API group | `routes/loupe.php:36` |
-| POST | `/loupe/v1/comments/{id}/messages` | `loupe.messages.store` | API group | `routes/loupe.php:37` |
-| GET | `/loupe/v1/comments/{id}/reactions` | `loupe.reactions.index` | API group | `routes/loupe.php:38` |
-| POST | `/loupe/v1/comments/{id}/messages/{messageId}/reactions` | `loupe.reactions.toggle` | API group | `routes/loupe.php:39` |
-| GET | `/loupe/v1/people` | `loupe.people` | API group | `routes/loupe.php:40` |
-| GET | `/loupe/v1/notifications` | `loupe.notifications.index` | API group | `routes/loupe.php:41` |
-| POST | `/loupe/v1/notifications/read` | `loupe.notifications.read` | API group | `routes/loupe.php:42` |
-| GET | `/loupe/dashboard` | `loupe.dashboard` | dashboard group | `routes/loupe.php:46-48` |
+| GET | `/loupe/v1/blobs/{id}` | `loupe.blobs.show` | none (public), or `middleware.blobs` plus `loupe.authorize:use` when set | `routes/loupe.php:18-22` |
+| POST | `/loupe/v1/hub/inbound` | `loupe.hub.inbound` | `VerifyHubSignature` | `routes/loupe.php:26-28` |
+| GET | `/loupe/v1/comments` | `loupe.comments.index` | API group | `routes/loupe.php:33` |
+| POST | `/loupe/v1/comments` | `loupe.comments.store` | API group | `routes/loupe.php:34` |
+| PATCH | `/loupe/v1/comments/{id}` | `loupe.comments.update` | API group | `routes/loupe.php:35` |
+| DELETE | `/loupe/v1/comments/{id}` | `loupe.comments.destroy` | API group | `routes/loupe.php:36` |
+| POST | `/loupe/v1/blobs` | `loupe.blobs.store` | API group | `routes/loupe.php:37` |
+| GET | `/loupe/v1/org` | `loupe.org` | API group | `routes/loupe.php:38` |
+| GET | `/loupe/v1/activity` | `loupe.activity.index` | API group | `routes/loupe.php:39` |
+| GET | `/loupe/v1/comments/{id}/messages` | `loupe.messages.index` | API group | `routes/loupe.php:40` |
+| POST | `/loupe/v1/comments/{id}/messages` | `loupe.messages.store` | API group | `routes/loupe.php:41` |
+| GET | `/loupe/v1/comments/{id}/reactions` | `loupe.reactions.index` | API group | `routes/loupe.php:42` |
+| POST | `/loupe/v1/comments/{id}/messages/{messageId}/reactions` | `loupe.reactions.toggle` | API group | `routes/loupe.php:43` |
+| GET | `/loupe/v1/people` | `loupe.people` | API group | `routes/loupe.php:44` |
+| GET | `/loupe/v1/notifications` | `loupe.notifications.index` | API group | `routes/loupe.php:45` |
+| POST | `/loupe/v1/notifications/read` | `loupe.notifications.read` | API group | `routes/loupe.php:46` |
+| GET | `/loupe/dashboard` | `loupe.dashboard` | dashboard group | `routes/loupe.php:50-52` |
 | MCP (local) | server handle `loupe` | n/a | n/a | `routes/ai.php:9` |
 
-- **API group**: `config('loupe.middleware.api')` plus `loupe.authorize:use` (`routes/loupe.php:27`).
+- **API group**: `config('loupe.middleware.api')` plus `loupe.authorize:use` (`routes/loupe.php:31`).
 - **Dashboard group**: `config('loupe.middleware.dashboard')` plus `loupe.authorize:admin`
-  (`routes/loupe.php:46`).
+  (`routes/loupe.php:50`).
 - The MCP route file loads only when `laravel/mcp` is installed
   (`src/LoupeServiceProvider.php:125-127`). See [MCP server](#mcp-server).
 
@@ -162,9 +163,9 @@ uses the default prefix `loupe`.
 
 Both aliases are registered by the service provider (`src/LoupeServiceProvider.php:56-57`).
 
-The default for both middleware stacks is `['web', 'loupe.auth']` (`config/loupe.php:59-60`). If the
+The default for both middleware stacks is `['web', 'loupe.auth']` (`config/loupe.php:67-68`). If the
 `loupe.middleware.api` key is missing from a published config file, the route file falls back to
-`['web', 'auth']` (`routes/loupe.php:27`).
+`['web', 'auth']` (`routes/loupe.php:31`).
 
 `VerifyHubSignature` responses:
 
@@ -355,7 +356,7 @@ Errors come in two shapes:
 - Errors from middleware and from `abort()` go through Laravel's exception handler. These are the
   403 `You are not authorized to use Loupe.` (`src/Http/Middleware/Authorize.php:29`), the 403 and
   the `AuthenticationException` from `loupe.auth` (`src/Http/Middleware/Authenticate.php:50-55`)
-  and the blob 404 (`src/Http/Controllers/BlobController.php:66-68`). Laravel renders them in its
+  and the blob 404 (`src/Http/Controllers/BlobController.php:70-72`). Laravel renders them in its
   default format: `{"message": "<message>"}` for a request that expects JSON, otherwise an HTML
   page.
 
@@ -377,7 +378,7 @@ recorded as `comment.update` in the activity feed and is not forwarded
 | Endpoint | Behavior | Source |
 |---|---|---|
 | `POST v1/blobs` | Body `data` is a data URL. 400 `data (data URL) required` or `invalid data URL`. Stored as `<uuid>.<ext>` under `loupe.blob_path` on `loupe.disk`. Returns 201 `{"url": …}`. The controller sets no size limit. | `src/Http/Controllers/BlobController.php:35-54` |
-| `GET v1/blobs/{id}` | Public; no auth middleware. A name with no extension gets `.png`. 404 when missing (Laravel's default error format, see above). Sends `Cache-Control: public, max-age=31536000, immutable`. | `src/Http/Controllers/BlobController.php:56-76`, `routes/loupe.php:18` |
+| `GET v1/blobs/{id}` | Public by default; with `middleware.blobs` set, a guest gets 401 (JSON) or the login redirect and a user without the `use` ability gets 403, before the file is looked up. A name with no extension gets `.png`. 404 when missing (Laravel's default error format, see above). Sends `Cache-Control: public, max-age=31536000, immutable`, or `private, no-store, max-age=0` when protected, and `X-Content-Type-Options: nosniff`. | `src/Http/Controllers/BlobController.php:60-83`, `routes/loupe.php:20` |
 
 Accepted MIME types (`src/Http/Controllers/BlobController.php:19-25`). A data URL with no MIME type
 is treated as `image/png`, and an unmapped type is stored as `png`

@@ -785,7 +785,7 @@ These routes exist only in Laravel (`packages/laravel/routes/loupe.php`):
 ### Local server only
 
 These routes exist only on the local server. The Laravel routes file has no route for them
-(`packages/laravel/routes/loupe.php:18-42`):
+(`packages/laravel/routes/loupe.php:20-46`):
 
 | Route | Local server source |
 |---|---|

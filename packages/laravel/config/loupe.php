@@ -54,10 +54,19 @@ return [
     | protects the triage board. Both default to the session guard so identity
     | is the logged-in user. Add Sanctum's stateful middleware here for a
     | cross-subdomain SPA.
+    |
+    | "blobs" protects the route that serves screenshots and recordings. null
+    | (the default) keeps it public: anyone holding a link can open the file.
+    | Set a stack such as ['web', 'loupe.auth'] to require a signed-in person
+    | who may use Loupe (the "use" ability is added for you), and point "disk"
+    | below at a private disk. The answer is then private and never cached.
+    | Apps that receive your tickets through Loupe Hub fetch these files
+    | without a session, so they can no longer download your screenshots.
     */
     'middleware' => [
         'api' => ['web', 'loupe.auth'],
         'dashboard' => ['web', 'loupe.auth'],
+        'blobs' => null,
     ],
 
     /*
@@ -167,7 +176,8 @@ return [
     |--------------------------------------------------------------------------
     | Screenshots are stored on this filesystem disk under "blob_path". The
     | default "public" disk serves them directly; a private disk is streamed
-    | through the (unguessable-id) blob route instead.
+    | through the (unguessable-id) blob route instead. A private disk only
+    | keeps files private when "middleware.blobs" above protects that route.
     */
     'disk' => env('LOUPE_DISK', 'public'),
     'blob_path' => 'loupe/screenshots',

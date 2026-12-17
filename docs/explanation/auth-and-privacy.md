@@ -54,8 +54,8 @@ On the server, identity comes from these steps:
 
 These keys live in `config/loupe.php`, which you publish into your app first; see [Authorize who can use Loupe in Laravel](../how-to/laravel-authorize.md).
 
-1. **Guards.** The package tries each guard in `config('loupe.guards')` (env `LOUPE_GUARDS`, `packages/laravel/config/loupe.php:75`) in order. An empty list means the app's default guard. The first signed-in user wins (`packages/laravel/src/Loupe.php:45-77`). The `loupe.auth` middleware applies the same list to the routes.
-2. **Description.** `describeUser()` turns that user into `{id, name, email}`. By default `id` is the auth identifier, `name` falls back to the email and then to `User` (`packages/laravel/src/Loupe.php:99-120`). Set `config('loupe.user_resolver')` (`packages/laravel/config/loupe.php:132`) to change it, for example to attribute an impersonation session to the admin.
+1. **Guards.** The package tries each guard in `config('loupe.guards')` (env `LOUPE_GUARDS`, `packages/laravel/config/loupe.php:84`) in order. An empty list means the app's default guard. The first signed-in user wins (`packages/laravel/src/Loupe.php:45-77`). The `loupe.auth` middleware applies the same list to the routes.
+2. **Description.** `describeUser()` turns that user into `{id, name, email}`. By default `id` is the auth identifier, `name` falls back to the email and then to `User` (`packages/laravel/src/Loupe.php:99-120`). Set `config('loupe.user_resolver')` (`packages/laravel/config/loupe.php:141`) to change it, for example to attribute an impersonation session to the admin.
 3. **Identity check on store.** When the widget creates a comment, the package compares `author.id` in the body with `describeUser()['id']`. A mismatch gets `403 cannot post as another user` (`packages/laravel/src/Http/Controllers/CommentController.php:92-97`). Replies ignore the body's author and always use the signed-in user (`packages/laravel/src/Http/Controllers/ThreadController.php:51-63`).
 
 Access is a separate question from identity. Two abilities, `use` and `admin`, are decided in this order (`packages/laravel/src/Loupe.php:173-195`):
@@ -63,7 +63,7 @@ Access is a separate question from identity. Two abilities, `use` and `admin`, a
 1. No user: denied.
 2. A closure in `config('loupe.authorize.use')` or `config('loupe.authorize.dashboard')`, in every environment.
 3. A closure registered with `Loupe::useWhen()` or `Loupe::adminWhen()`.
-4. In the `local` environment, any signed-in user, while `allow_in_local` is `true` (the default, `packages/laravel/config/loupe.php:106`).
+4. In the `local` environment, any signed-in user, while `allow_in_local` is `true` (the default, `packages/laravel/config/loupe.php:115`).
 5. The `loupe:use` or `loupe:admin` gate. The package defines both to deny until your app redefines them (`packages/laravel/src/LoupeServiceProvider.php:66-74`).
 
 To set these up, see [Authorize who can use Loupe in Laravel](../how-to/laravel-authorize.md).
@@ -111,12 +111,12 @@ The table summarizes what each backend allows, as the code enforces it today.
 
 | Action | Local server | Laravel package | Loupe Hub |
 |---|---|---|---|
-| Read comments | Any request with a valid user HMAC or the admin key for that project (`packages/server/index.ts:495-498`). | A signed-in user who passes `use` (`packages/laravel/routes/loupe.php:27-42`). | Hub stores no comments. |
+| Read comments | Any request with a valid user HMAC or the admin key for that project (`packages/server/index.ts:495-498`). | A signed-in user who passes `use` (`packages/laravel/routes/loupe.php:31-46`). | Hub stores no comments. |
 | Create a comment | Users only as their own id, else `403` (`packages/server/index.ts:519`). The admin key may post as anyone. A `POST` with an existing comment id replaces that comment (`packages/server/index.ts:513-520`). | Only as the signed-in identity, else `403` (`packages/laravel/src/Http/Controllers/CommentController.php:95-97`). A `POST` with an existing comment id replaces that comment and sets its author to the caller (`packages/laravel/src/Http/Controllers/CommentController.php:111-112,127-139`). | A project signs `POST /v1/issues`; the reporter must be a member or in the allowed domain. |
 | Change a comment (`PATCH`) | Any authenticated caller, on any comment in the project (`packages/server/index.ts:537-563`). | Any user who passes `use`, on any comment in the project (`packages/laravel/src/Http/Controllers/CommentController.php:159-209`). | Status and message updates come only from the source or destination project of that ticket (`packages/hub/index.ts:263-314`). |
 | Reply | Any authenticated caller. The server takes `author` from the request body and does not compare it with the HMAC user (`packages/server/index.ts:187-197`). | The author is always the signed-in user. | Relayed between the two projects that share the ticket. |
 | Delete another person's comment | Any authenticated caller (`packages/server/index.ts:564-567`). | Only a user who passes `admin` (`packages/laravel/src/Http/Controllers/CommentController.php:219-225`). | Not applicable. Nothing in Hub deletes organizations or projects either. |
-| Dashboard | The local dashboard sends the admin key from `?key=`. Integration settings are admin-only (`packages/server/index.ts:276`). | `/{path}/dashboard` needs `admin` (`packages/laravel/routes/loupe.php:46-48`). | Any Google account with a verified email can sign in and create an organization. Members can view; only owners change settings (`packages/hub/index.ts:344-359`). |
+| Dashboard | The local dashboard sends the admin key from `?key=`. Integration settings are admin-only (`packages/server/index.ts:276`). | `/{path}/dashboard` needs `admin` (`packages/laravel/routes/loupe.php:50-52`). | Any Google account with a verified email can sign in and create an organization. Members can view; only owners change settings (`packages/hub/index.ts:344-359`). |
 | MCP | `@loupekit/mcp` calls the API with the admin key, so an agent has full access to the project. | `php artisan mcp:start loupe` is a local stdio server that reads the database directly (`packages/laravel/routes/ai.php:9`). The command comes from the Laravel MCP package, which your app must install; see [Connect MCP clients](../how-to/connect-mcp-clients.md). Anyone who can run Artisan has full access. | No MCP server. |
 
 Two consequences follow:
@@ -234,19 +234,21 @@ Comments, replies, reactions and notifications go to Postgres when `DATABASE_URL
 
 ### Laravel: your database and a filesystem disk
 
-Comments live in your app's database, in the `loupe_comments` table by default, with replies, reactions, notifications and activity in their own tables. Files go to the disk named by `loupe.disk` (env `LOUPE_DISK`, default `public`) under `loupe.blob_path` (default `loupe/screenshots`) (`packages/laravel/config/loupe.php:172-173`, `packages/laravel/src/Http/Controllers/BlobController.php:48-50`).
+Comments live in your app's database, in the `loupe_comments` table by default, with replies, reactions, notifications and activity in their own tables. Files go to the disk named by `loupe.disk` (env `LOUPE_DISK`, default `public`) under `loupe.blob_path` (default `loupe/screenshots`) (`packages/laravel/config/loupe.php:182-183`, `packages/laravel/src/Http/Controllers/BlobController.php:48-50`).
 
-With the default `public` disk, if your app has a `storage` link, the same files are also reachable through your web server's `/storage` path. Choose a private disk if that matters to you; the package serves files through its own route either way.
+With the default `public` disk, if your app has a `storage` link, the same files are also reachable through your web server's `/storage` path. Choose a private disk if that matters to you; the package serves files through its own route either way. A private disk alone is not enough, because that route is public by default: set `middleware.blobs` too (next section).
 
 ### Blob URLs are public, unguessable and cached forever
 
-Uploads are named with a random UUID and an extension (`packages/server/index.ts:490`, `packages/laravel/src/Http/Controllers/BlobController.php:48`). Reading one needs no credentials on either backend (`packages/server/index.ts:473-480`, `packages/laravel/routes/loupe.php:18`), and the response carries `Cache-Control: public, max-age=31536000, immutable` (`packages/server/index.ts:480`, `packages/laravel/src/Http/Controllers/BlobController.php:74`).
+Uploads are named with a random UUID and an extension (`packages/server/index.ts:490`, `packages/laravel/src/Http/Controllers/BlobController.php:48`). Reading one needs no credentials on either backend (`packages/server/index.ts:473-480`, `packages/laravel/routes/loupe.php:20`), and the response carries `Cache-Control: public, max-age=31536000, immutable` (`packages/server/index.ts:480`, `packages/laravel/src/Http/Controllers/BlobController.php:80`).
 
-What this means for you:
+What this means for you, unless you protect the Laravel route (below):
 
 - Anyone who holds a blob URL can open it, without signing in. Share comment payloads with that in mind.
 - The protection is that the URL cannot be guessed, not that it is private.
 - Browsers and proxies may keep a copy for up to a year. Deleting the file does not remove those copies.
+
+On Laravel, from 0.17.0, set `loupe.middleware.blobs` to a stack such as `['web', 'loupe.auth']` and `loupe.disk` to a private disk. The read route then needs a signed-in user with the `use` ability (`loupe.authorize:use` is added to the stack), and the answer is `Cache-Control: private, no-store, max-age=0` (`packages/laravel/routes/loupe.php:18-22`, `packages/laravel/src/Http/Controllers/BlobController.php:76-82`). Files already on the public disk stay reachable through `/storage` until you move them.
 
 When Hub forwards a ticket, it passes the `issue` object through unchanged, so the media URLs keep pointing at the sender's blob route (`packages/hub/index.ts:208,220-227`).
 

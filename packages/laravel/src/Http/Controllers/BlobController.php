@@ -52,7 +52,11 @@ class BlobController extends Controller
         return response()->json(['url' => route('loupe.blobs.show', ['id' => $name])], 201);
     }
 
-    /** GET /{path}/v1/blobs/{id} — serve stored media (public, unguessable id). */
+    /**
+     * GET /{path}/v1/blobs/{id} — serve stored media (unguessable id). Public unless
+     * config('loupe.middleware.blobs') protects the route; a protected answer is
+     * private and never stored by a browser or a CDN.
+     */
     public function show(string $id): Response
     {
         $name = basename($id); // defense-in-depth against traversal
@@ -69,9 +73,12 @@ class BlobController extends Controller
 
         $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
 
+        $protected = is_array(config('loupe.middleware.blobs')) && config('loupe.middleware.blobs') !== [];
+
         return response($disk->get($path), 200, [
             'Content-Type' => self::EXT_MIME[$ext] ?? 'image/png',
-            'Cache-Control' => 'public, max-age=31536000, immutable',
+            'Cache-Control' => $protected ? 'private, no-store, max-age=0' : 'public, max-age=31536000, immutable',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
